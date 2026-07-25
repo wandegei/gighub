@@ -175,94 +175,47 @@ export default function ServiceDetail(){
   /* ------------------- BOOK ------------------- */
 async function handleBookPackage() {
   if (!userProfile || !provider || !service) {
-    toast.error("Service or user data not ready yet");
+    toast.error("Service or user data is not ready.");
     return;
   }
 
   try {
     setSubmitting(true);
 
-    const { data: job, error: jobError } = await supabase
+    const { data: job, error } = await supabase
       .from("jobs")
       .insert({
         client_id: userProfile.id,
         provider_id: provider.id,
         title: service.title,
         description: service.description,
-        agreed_amount: parseFloat(service.price),
+        agreed_amount: Number(service.price),
         status: "pending",
       })
       .select()
       .single();
 
-    if (jobError) {
-      toast.error("Failed to create job: " + jobError.message);
+    if (error) {
+      toast.error(error.message);
       return;
     }
 
+    toast.success("Service booked successfully!");
+
     setHireDialogOpen(false);
 
-    // Trigger payment immediately
-    await handlePayment(job.id);
+    // Redirect to jobs page
+    window.location.href = createPageUrl("DashboardJobs");
   } catch (err) {
-    console.error("Booking failed:", err);
-    toast.error("Booking failed");
+    console.error(err);
+    toast.error("Failed to book service.");
   } finally {
     setSubmitting(false);
   }
 }
 
-  /* ------------------- PAYMENT ------------------- */
-async function handlePayment(jobId) {
-  if (!user || !jobId || !service) {
-    toast.error("Missing required data for payment");
-    return;
-  }
 
-  try {
-    setSubmitting(true); // show loading state
-
-    const amount = Number(service.price);
-
-    const response = await fetch(
-      "https://cwvfozdugyzkzalbrhpo.supabase.co/functions/v1/supabase-functions-new-flutterwave-payment",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount,
-          email: user.email,
-          job_id: jobId,
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      const errData = await response.json().catch(() => ({}));
-      console.error("Payment function error:", errData);
-      toast.error(errData.message || "Payment request failed");
-      return;
-    }
-
-    const result = await response.json().catch(() => ({}));
-    console.log("Payment function result:", result);
-
-    if (result?.link) {
-      // ✅ Redirect user to payment link
-      window.location.href = result.link;
-    } else {
-      toast.error("No payment link returned");
-      console.error("Payment link missing in response:", result);
-    }
-  } catch (err) {
-    console.error("Payment failed:", err);
-    toast.error("Payment failed");
-  } finally {
-    setSubmitting(false); // stop loading
-  }
-}
-
-  /* ------------------- MESSAGING   provider_id ------------------- */
+  /* ------------------- MESSAGING   provider_id   Review package before payment------------------- */
  async function openMessage() {
   console.log("Client profile id:", userProfile?.id);
   console.log("Provider profile id:", provider?.id);
@@ -363,7 +316,7 @@ async function handlePayment(jobId) {
             </div>
           </div>
 
-          {/* SIDEBAR */}
+          {/* SIDEBAR handleBookPackage */}
           <div className="space-y-6">
             <div className="card-dark p-6 sticky top-24">
               <p className="text-gray-400 text-sm">Starting at</p>
@@ -420,7 +373,7 @@ async function handlePayment(jobId) {
         <DialogContent className="bg-[#1A1D2E] border-[#2A2D3E] max-w-md">
           <DialogHeader>
             <DialogTitle className="text-white">Book: {service?.title}</DialogTitle>
-            <DialogDescription className="text-gray-500">Review package before payment</DialogDescription>
+            <DialogDescription className="text-gray-500">Review your booking before confirming.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 mt-4">
@@ -432,7 +385,7 @@ async function handlePayment(jobId) {
             </div>
 
             <Button onClick={handleBookPackage} className="w-full btn-primary" disabled={submitting}>
-              {submitting ? <Loader2 className="animate-spin w-4 h-4"/> : 'Proceed to Payment'}
+              {submitting ? <Loader2 className="animate-spin w-4 h-4"/> : 'Book Service'}
             </Button>
           </div>
         </DialogContent>
