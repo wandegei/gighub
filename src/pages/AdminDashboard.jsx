@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Loader2, Ban, CheckCircle, Trash2, Search } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, Ban, CheckCircle, Trash2, Search, Undo2, EyeOff } from "lucide-react";
 
 export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
@@ -15,86 +16,120 @@ export default function AdminDashboard() {
   const [services, setServices] = useState([]);
 
   const [search, setSearch] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+  // tracks which row/action is in-flight, e.g. "ban-123", so we can disable just that button
+  const [pendingAction, setPendingAction] = useState(null);
 
   useEffect(() => {
     checkAccess();
   }, []);
 
   const checkAccess = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) return (window.location.href = "/");
 
-    if (!user) return (window.location.href = "/");
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("user_type")
+        .eq("user_id", user.id)
+        .single();
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("user_type")
-      .eq("user_id", user.id)
-      .single();
+      if (profileError || profile?.user_type !== "admin") {
+        window.location.href = "/";
+        return;
+      }
 
-    if (profile?.user_type !== "admin") {
+      setIsAdmin(true);
+      await loadData();
+    } catch (err) {
+      console.error(err);
       window.location.href = "/";
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    setIsAdmin(true);
-    await loadData();
-    setLoading(false);
   };
 
   const loadData = async () => {
-    const { data: usersData } = await supabase.from("profiles").select("*");
-    const { data: servicesData } = await supabase.from("services").select("*");
+    const [{ data: usersData, error: usersError }, { data: servicesData, error: servicesError }] =
+      await Promise.all([
+        supabase.from("profiles").select("*"),
+        supabase.from("services").select("*"),
+      ]);
+
+    if (usersError || servicesError) {
+      setErrorMsg(usersError?.message || servicesError?.message || "Failed to load data.");
+      return;
+    }
 
     setUsers(usersData || []);
     setServices(servicesData || []);
   };
 
+  // Generic runner: guards against double-clicks, surfaces errors, refreshes on success
+  const runAction = async (key, fn, { confirmMsg } = {}) => {
+    if (pendingAction) return; // an action is already in flight
+    if (confirmMsg && !window.confirm(confirmMsg)) return;
+
+    setPendingAction(key);
+    setErrorMsg("");
+    try {
+      const { error } = await fn();
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      await loadData();
+    } catch (err) {
+      setErrorMsg(err.message || "Something went wrong.");
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
   // ================= USERS =================
 
-  const approveProvider = async (id) => {
-    await supabase.from("profiles").update({ is_approved: true }).eq("id", id);
-    loadData();
-  };
+  const approveProvider = (id) =>
+    runAction(`approve-${id}`, () =>
+      supabase.from("profiles").update({ is_approved: true }).eq("id", id)
+    );
 
-  const banUser = async (id) => {
-  const { error } = await supabase
-    .from("profiles")
-    .update({ is_banned: true })
-    .eq("id", id);
+  const toggleBanUser = (id, isBanned) =>
+    runAction(
+      `ban-${id}`,
+      () => supabase.from("profiles").update({ is_banned: !isBanned }).eq("id", id),
+      { confirmMsg: isBanned ? "Unban this user?" : "Ban this user? They will lose access." }
+    );
 
-  console.log(error);
-  loadData();
-};
+  const deleteUser = (id) =>
+    runAction(
+      `delete-${id}`,
+      () => supabase.from("profiles").update({ is_deleted: true }).eq("id", id),
+      { confirmMsg: "Delete this user? This can be undone by an admin from the database if needed." }
+    );
 
-  const deleteUser = async (id) => {
-  await supabase
-    .from("profiles")
-    .update({ is_deleted: true })
-    .eq("id", id);
+  // ================= SERVICES =================
 
-  loadData();
-};
+  const approveService = (id) =>
+    runAction(`approve-svc-${id}`, () =>
+      supabase.from("services").update({ status: "approved", is_active: true }).eq("id", id)
+    );
 
-  // ================= SERVICES  filteredUsers =================
+  const toggleHideService = (id, isActive) =>
+    runAction(`hide-svc-${id}`, () =>
+      supabase.from("services").update({ is_active: !isActive }).eq("id", id)
+    );
 
-  const approveService = async (id) => {
-    await supabase
-      .from("services")
-      .update({ status: "approved", is_active: true })
-      .eq("id", id);
-    loadData();
-  };
-
-  const deleteService = async (id) => {
-    await supabase.from("services").delete().eq("id", id);
-    loadData();
-  };
+  const deleteService = (id) =>
+    runAction(
+      `delete-svc-${id}`,
+      () => supabase.from("services").delete().eq("id", id),
+      { confirmMsg: "Permanently delete this service? This cannot be undone." }
+    );
 
   const filteredUsers = users
-  .filter(u => !u.is_deleted)
-  .filter(u =>
-    u.full_name?.toLowerCase().includes(search.toLowerCase())
-  );
+    .filter((u) => !u.is_deleted)
+    .filter((u) => u.full_name?.toLowerCase().includes(search.toLowerCase()));
 
   const filteredServices = services.filter((s) =>
     s.title?.toLowerCase().includes(search.toLowerCase())
@@ -117,6 +152,12 @@ export default function AdminDashboard() {
         <h1 className="text-3xl font-bold text-white">Admin Moderation Panel</h1>
         <p className="text-gray-400">Manage users, services, and platform activity</p>
       </div>
+
+      {errorMsg && (
+        <Alert variant="destructive">
+          <AlertDescription>{errorMsg}</AlertDescription>
+        </Alert>
+      )}
 
       {/* SEARCH */}
       <div className="relative max-w-md">
@@ -162,25 +203,50 @@ export default function AdminDashboard() {
 
                 <div className="flex gap-2">
                   {!u.is_approved && u.user_type === 'provider' && (
-                    <Button size="sm" onClick={() => approveProvider(u.id)}>
-                      <CheckCircle className="w-4 h-4 mr-1" /> Approve
+                    <Button
+                      size="sm"
+                      disabled={pendingAction === `approve-${u.id}`}
+                      onClick={() => approveProvider(u.id)}
+                    >
+                      {pendingAction === `approve-${u.id}`
+                        ? <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        : <CheckCircle className="w-4 h-4 mr-1" />} Approve
                     </Button>
                   )}
 
-                  <Button size="sm" variant="destructive" onClick={() => banUser(u.id)}>
-                    <Ban className="w-4 h-4" />
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={pendingAction === `ban-${u.id}`}
+                    onClick={() => toggleBanUser(u.id, u.is_banned)}
+                    title={u.is_banned ? "Unban" : "Ban"}
+                  >
+                    {pendingAction === `ban-${u.id}`
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : u.is_banned ? <Undo2 className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
                   </Button>
 
-                  <Button size="sm" variant="outline" onClick={() => deleteUser(u.id)}>
-                    <Trash2 className="w-4 h-4" />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={pendingAction === `delete-${u.id}`}
+                    onClick={() => deleteUser(u.id)}
+                    title="Delete"
+                  >
+                    {pendingAction === `delete-${u.id}`
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : <Trash2 className="w-4 h-4" />}
                   </Button>
                 </div>
               </div>
             ))}
+            {filteredUsers.length === 0 && (
+              <p className="text-gray-500 text-sm">No users match your search.</p>
+            )}
           </div>
         </TabsContent>
 
-        {/* SERVICES TAB  deleteUser */}
+        {/* SERVICES TAB */}
         <TabsContent value="services">
           <div className="space-y-2">
             {filteredServices.map((s) => (
@@ -195,17 +261,48 @@ export default function AdminDashboard() {
 
                 <div className="flex gap-2">
                   {s.status === "pending" && (
-                    <Button size="sm" onClick={() => approveService(s.id)}>
-                      <CheckCircle className="w-4 h-4 mr-1" /> Approve
+                    <Button
+                      size="sm"
+                      disabled={pendingAction === `approve-svc-${s.id}`}
+                      onClick={() => approveService(s.id)}
+                    >
+                      {pendingAction === `approve-svc-${s.id}`
+                        ? <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        : <CheckCircle className="w-4 h-4 mr-1" />} Approve
                     </Button>
                   )}
 
-                  <Button size="sm" variant="destructive" onClick={() => deleteService(s.id)}>
-                    <Trash2 className="w-4 h-4" />
+                  {s.status === "approved" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={pendingAction === `hide-svc-${s.id}`}
+                      onClick={() => toggleHideService(s.id, s.is_active)}
+                      title={s.is_active ? "Hide" : "Unhide"}
+                    >
+                      {pendingAction === `hide-svc-${s.id}`
+                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                        : s.is_active ? <EyeOff className="w-4 h-4" /> : <Undo2 className="w-4 h-4" />}
+                    </Button>
+                  )}
+
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={pendingAction === `delete-svc-${s.id}`}
+                    onClick={() => deleteService(s.id)}
+                    title="Delete permanently"
+                  >
+                    {pendingAction === `delete-svc-${s.id}`
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : <Trash2 className="w-4 h-4" />}
                   </Button>
                 </div>
               </div>
             ))}
+            {filteredServices.length === 0 && (
+              <p className="text-gray-500 text-sm">No services match your search.</p>
+            )}
           </div>
         </TabsContent>
       </Tabs>
