@@ -5,7 +5,6 @@ import { supabase } from '@/lib/supabaseClient'
 
 import {
   ChevronLeft,
-  Star,
   Phone,
   Briefcase,
   MessageSquare,
@@ -25,13 +24,6 @@ import {
   DialogDescription
 } from '@/components/ui/dialog'
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 
 import { toast } from 'sonner'
 
@@ -42,8 +34,8 @@ export default function ServiceDetail(){
   const [category,setCategory] = useState(null)
 
   const [reviews,setReviews] = useState([])
-  const [otherServices,setOtherServices] = useState([])
-  const [portfolio,setPortfolio] = useState([])
+  const [setOtherServices] = useState([])
+  const [setPortfolio] = useState([])
 
   const [user,setUser] = useState(null)
   const [userProfile,setUserProfile] = useState(null)
@@ -51,14 +43,14 @@ export default function ServiceDetail(){
   const [loading,setLoading] = useState(true)
   const [submitting,setSubmitting] = useState(false)
 
-  const [createdJobId,setCreatedJobId] = useState(null)
+  // const [createdJobId,setCreatedJobId] = useState(null)
 
   const [loginDialogOpen,setLoginDialogOpen] = useState(false)
   const [hireDialogOpen,setHireDialogOpen] = useState(false)
   // const [paymentDialogOpen,setPaymentDialogOpen] = useState(false)
 
   const [loginForm,setLoginForm] = useState({email:'',password:''})
-  const [paymentForm,setPaymentForm] = useState({phone:'',method:'mtn'})
+  // const [paymentForm,setPaymentForm] = useState({phone:'',method:'mtn'})
 
   useEffect(()=>{
     loadData()
