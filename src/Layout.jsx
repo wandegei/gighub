@@ -3,20 +3,17 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { supabase } from "@/lib/supabaseClient";
 import Logo from "./components/Logo";
-import { 
-  Search, 
+import {  
   Menu, 
   X, 
-  Home, 
   User, 
   Briefcase, 
   Wallet, 
   Image, 
-  FileText, 
   LogOut,
   ChevronDown,
   LayoutDashboard,
-  Bell,
+
   Settings,
   MessageSquare
 } from 'lucide-react';
@@ -79,7 +76,7 @@ export default function Layout({ children, currentPageName }) {
     // { name: 'Reviews', icon: Settings, page: 'DashboardReviews', providerOnly: true },
     // { name: 'AI Assistant', icon: Settings, page: 'AIAssistant', providerOnly: true },
     { name: 'Verification', icon: Settings, page: 'DashboardVerification', providerOnly: true },
-    { name: 'Wallet', icon: Wallet, page: 'DashboardWallet' },
+    // { name: 'Wallet', icon: Wallet, page: 'DashboardWallet' },
     { name: 'Jobs', icon: Briefcase, page: 'DashboardJobs' },
     // { name: 'Orders', icon: FileText, page: 'DashboardOrders', providerOnly: true },
     { name: 'Messages', icon: MessageSquare, page: 'Messages' },
@@ -228,7 +225,10 @@ export default function Layout({ children, currentPageName }) {
                   <DropdownMenuTrigger asChild>
                     <button className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-[#1A1D2E] transition-colors">
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FF6633] to-[#E55A2B] flex items-center justify-center overflow-hidden">
-                        {profile?.avatar_url ? (
+                        {profile?.
+// @ts-ignore
+                        avatar_url ? (
+                          // @ts-ignore
                           <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
                         ) : (
                           <span className="text-white text-sm font-semibold">
@@ -260,12 +260,12 @@ export default function Layout({ children, currentPageName }) {
                         Profile
                       </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
+                    {/* <DropdownMenuItem asChild>
                       <Link to={createPageUrl('DashboardWallet')} className="cursor-pointer text-gray-300 hover:text-white">
                         <Wallet className="w-4 h-4 mr-2" />
                         Wallet
                       </Link>
-                    </DropdownMenuItem>
+                    </DropdownMenuItem> */}
                     {/* Admin Dashboard */}
                 {profile?.user_type === "admin" && (
                   <DropdownMenuItem asChild>

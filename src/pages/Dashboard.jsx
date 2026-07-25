@@ -220,12 +220,12 @@ export default function Dashboard() {
           )}
 
           <div className="mt-4">
-            <Link to={createPageUrl("DashboardWallet")}>
+            {/* <Link to={createPageUrl("DashboardWallet")}>
               <Button className="w-full">
                 <Wallet className="w-4 h-4 mr-2" />
                 View Wallet
               </Button>
-            </Link>
+            </Link> */}
           </div>
         </div>
 
