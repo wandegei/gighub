@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from './utils';
 import { supabase } from "@/lib/supabaseClient";
+import Logo from "./components/Logo";
 import { 
   Search, 
   Menu, 
@@ -97,12 +98,7 @@ export default function Layout({ children, currentPageName }) {
         <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#2d395e] border-r border-[#2A2D3E]">
           <div className="flex flex-col flex-1 min-h-0 pt-6">
             {/* Logo */}
-            <Link to={createPageUrl('Home')} className="flex items-center gap-2 px-6 mb-8">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF6633] to-[#E55A2B] flex items-center justify-center">
-                <span className="text-white font-bold text-xl">M</span>
-              </div>
-              <span className="text-xl font-bold text-white">Mikono Skills</span>
-            </Link>
+            <Logo className="px-6 mb-8" />
 
             {/* Navigation */}
             <nav className="flex-1 px-3 space-y-1">
@@ -151,12 +147,7 @@ export default function Layout({ children, currentPageName }) {
         {/* Mobile Header for Dashboard */}
         <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-[#607bca] border-b border-[#2A2D3E]">
           <div className="flex items-center justify-between px-4 h-16">
-            <Link to={createPageUrl('Home')} className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#FF6633] to-[#E55A2B] flex items-center justify-center">
-                <span className="text-white font-bold">M</span>
-              </div>
-              <span className="text-lg font-bold text-white">Mikono Skills</span>
-            </Link>
+            <Logo mobile />
             <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="text-white">
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -207,12 +198,7 @@ export default function Layout({ children, currentPageName }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 lg:h-20">
             {/* Logo */}
-            <Link to={createPageUrl('Home')} className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF6633] to-[#E55A2B] flex items-center justify-center">
-                <span className="text-white font-bold text-xl">M</span>
-              </div>
-              <span className="text-xl font-bold text-white">Mikono Skills</span>
-            </Link>
+            <Logo showTagline />
 
             {/* Desktop Nav */}
             <nav className="hidden md:flex items-center gap-8">
@@ -402,14 +388,10 @@ export default function Layout({ children, currentPageName }) {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="col-span-2 md:col-span-1">
               <div className="flex items-center gap-2 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF6633] to-[#E55A2B] flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">M</span>
-                </div>
-                <span className="text-xl font-bold text-white">Mikono Skills</span>
+                <Logo showTagline />
+                
               </div>
-              <p className="text-gray-500 text-sm">
-                Mikono Skills connects you to trusted local professionals for any service you need.
-              </p>
+              
             </div>
             <div>
               <h4 className="text-white font-semibold mb-4">Services</h4>
