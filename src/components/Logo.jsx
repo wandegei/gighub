@@ -12,12 +12,14 @@ export default function Logo({
   return (
     <Link
       to={createPageUrl("Home")}
-      className={`flex items-center gap-3 ${className}`}
+      className={`flex items-center gap-2 sm:gap-3 min-w-0 ${className}`}
     >
       <div
         className={`${
-          mobile ? "w-11 h-11 rounded-xl" : "w-14 h-14 rounded-2xl"
-        } bg-white shadow-lg border border-gray-200 flex items-center justify-center p-2 flex-shrink-0`}
+          mobile
+            ? "w-9 h-9 rounded-lg"
+            : "w-9 h-9 sm:w-11 sm:h-11 md:w-14 md:h-14 rounded-lg sm:rounded-xl md:rounded-2xl"
+        } bg-white shadow-lg border border-gray-200 flex items-center justify-center p-1.5 sm:p-2 flex-shrink-0`}
       >
         <img
           src={LOGO_URL}
@@ -27,18 +29,18 @@ export default function Logo({
         />
       </div>
 
-      <div className="leading-tight">
+      <div className="leading-tight min-w-0">
         <h1
-          className={`font-bold text-white ${
-            mobile ? "text-lg" : "text-xl"
+          className={`font-bold text-white truncate ${
+            mobile ? "text-base" : "text-base sm:text-lg md:text-xl"
           }`}
         >
           Mikono Gigs
         </h1>
 
         {showTagline && (
-          <p className="text-xs text-gray-400">
-            Find Trusted Local Professionals
+          <p className="text-[10px] sm:text-xs text-gray-400 truncate whitespace-nowrap">
+            Trusted Professionals
           </p>
         )}
       </div>
