@@ -47,7 +47,7 @@ export default function Providers() {
         {/* Header */}
         <div className="mb-10">
           <h1 className="text-3xl sm:text-4xl font-bold text-white mb-3">All Providers</h1>
-          <p className="text-gray-500 text-lg">Browse all service providers on GigHub</p>
+          <p className="text-gray-500 text-lg">Browse all service providers on Mikono</p>
         </div>
 
         {/* Filters */}

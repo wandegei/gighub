@@ -185,7 +185,7 @@ export default function CompleteProfile() {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF6633] to-[#E55A2B] flex items-center justify-center">
               <span className="text-white font-bold text-xl">G</span>
             </div>
-            <span className="text-xl font-bold text-white">GigHub</span>
+            <span className="text-xl font-bold text-white">mikono</span>
           </Link>
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">Complete Your Profile</h1>
           <p className="text-gray-400">{userType === "provider" ? "Set up your provider profile" : "Tell us about yourself"}</p>

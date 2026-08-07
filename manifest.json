@@ -1,6 +1,6 @@
 {
-  "name": "GigHub",
-  "short_name": "GigHub",
+  "name": "mikono-gigs",
+  "short_name": "mikono-gigs",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",

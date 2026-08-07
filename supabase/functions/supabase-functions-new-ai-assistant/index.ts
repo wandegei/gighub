@@ -52,7 +52,7 @@ serve(async (req) => {
         model: "gpt-4o-mini",
         temperature: 0.7,
         messages: [
-          { role: "system", content: "You are a helpful AI assistant for GigHub users (Uganda)." },
+          { role: "system", content: "You are a helpful AI assistant for mikono users (Uganda)." },
           { role: "user", content: testPrompt },
         ],
       }),

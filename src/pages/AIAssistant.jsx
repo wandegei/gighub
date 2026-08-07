@@ -37,7 +37,7 @@ export default function AIAssistant() {
       setMessages([
         {
           role: "assistant",
-          content: `Hi! I'm your GigHub AI Assistant. I can help you with:
+          content: `Hi! I'm your mikono gigs AI Assistant. I can help you with:
 
 • Writing better service descriptions
 • Pricing strategies
@@ -68,7 +68,7 @@ How can I help you today?`,
     if (!session) throw new Error("You must be logged in");
 
     // Use dynamic prompt, but fallback to a simple test prompt
-    const context = `You are a helpful AI assistant for GigHub (Uganda).
+    const context = `You are a helpful AI assistant for mikono gigs (Uganda).
 User: ${profile?.full_name || "User"}
 Role: ${profile?.user_type || "unknown"}`;
 

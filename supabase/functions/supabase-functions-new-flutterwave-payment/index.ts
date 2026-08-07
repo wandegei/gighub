@@ -56,7 +56,7 @@ serve(async (req) => {
         tx_ref,
         amount,
         currency: "UGX",
-        redirect_url: `https://gighub-smoky.vercel.app/JobDetail?id=${job_id}`,
+        redirect_url: `https://mikono-smoky.vercel.app/JobDetail?id=${job_id}`,
         payment_options: "card,mobilemoneyuganda",
         customer: { email },
 
@@ -66,7 +66,7 @@ serve(async (req) => {
         },
 
         customizations: {
-          title: "GigHub Payment",
+          title: "Mikono Payment",
           description: "Service Payment",
         },
       }),
