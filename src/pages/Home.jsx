@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "../utils";
 import { supabase } from "@/lib/supabaseClient";
@@ -18,116 +18,167 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import CategoryCard from "../components/categories/CategoryCard";
-import FeaturedProviders from "../components/featured/FeaturedProviders";
+
+const SLIDE_INTERVAL_MS = 5000;
+
+const slides = [
+  {
+    video:
+      "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/mechanics.mp4",
+    title: "Find Skilled Professional mechanics",
+    subtitle: "Connect with trusted service providers instantly",
+  },
+  {
+    video:
+      "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/builder%20school.mp4",
+    title: "Hire Builders For Any Project",
+    subtitle: "Get quality work from verified professionals",
+  },
+  {
+    video:
+      "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/monday%2024%208%202026/WhatsApp%20Video%202026-08-23%20at%203.18.09%20PM%20(1).mp4",
+    title: "Professional Cleaning Services",
+    subtitle: "Reliable cleaners ready to help",
+  },
+  {
+    video:
+      "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/monday%2024%208%202026/WhatsApp%20Video%202026-08-23%20at%203.18.09%20PM%20(3).mp4",
+    title: "Exceptional Beauty Services",
+    subtitle: "Book experienced professionals near you",
+  },
+  {
+    video:
+      "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/monday%2024%208%202026/WhatsApp%20Video%202026-08-23%20at%203.18.09%20PM%20(2).mp4",
+    title: "Find Expert Commercial Cleaners",
+    subtitle: "Book experienced professionals near you",
+  },
+  {
+    video:
+      "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/monday%2024%208%202026/WhatsApp%20Video%202026-08-23%20at%203.18.09%20PM.mp4",
+    title: "Medical Check-Up",
+    subtitle: "Book experienced professionals near you",
+  },
+];
+
+const features = [
+  {
+    icon: Shield,
+    title: "Secure Escrow",
+    description: "Your payment stays protected until the job is completed",
+  },
+  {
+    icon: Users,
+    title: "Verified Providers",
+    description: "Connect with trusted professionals in your area",
+  },
+  {
+    icon: Wallet,
+    title: "Easy Payments",
+    description: "Pay easily with secure mobile payment systems",
+  },
+];
 
 export default function Home() {
   const [categories, setCategories] = useState([]);
-  const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  /* HERO SLIDES – Preloaded Videos  Latest Jobs Posted */
-  const slides = [
-    {
-      video: "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/mechanics.mp4",
-      title: "Find Skilled Professional mechanics",
-      subtitle: "Connect with trusted service providers instantly",
-    },
-    {
-      video: "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/builder%20school.mp4",
-      title: "Hire Builders For Any Project",
-      subtitle: "Get quality work from verified professionals",
-    },
-    // {
-    //   video: "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/",
-    //   title: "Professional Cleaning Services",
-    //   subtitle: "Reliable cleaners ready to help",
-    // },
-    {
-      video: "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/barbers.mp4",
-      title: "Barbers & Personal Services",
-      subtitle: "Book experienced professionals near you",
-    },
-    {
-      video: "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/WhatsApp%20Video%202026-03-10%20at%206.58.15%20PM.mp4",
-      title: "Barbers & Personal Services",
-      subtitle: "Book experienced professionals near you",
-    },
-    {
-      video: "https://cwvfozdugyzkzalbrhpo.supabase.co/storage/v1/object/public/main%20vedios/WhatsApp%20Video%202026-03-10%20at%207.04.41%20PM.mp4",
-      title: "Barbers & Personal Services",
-      subtitle: "Book experienced professionals near you",
-    }
-  ];
-
   const videoRefs = useRef([]);
+  const intervalRef = useRef(null);
 
-  /* LOAD DATA */
+  /* LOAD CATEGORIES */
   useEffect(() => {
+    let isMounted = true;
+
+    const loadCategories = async () => {
+      const { data, error } = await supabase
+        .from("categories")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(8);
+
+      if (!isMounted) return;
+      if (error) console.error(error);
+      setCategories(data || []);
+      setLoading(false);
+    };
+
     loadCategories();
-    loadJobs();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const loadCategories = async () => {
-    const { data, error } = await supabase
-      .from("categories")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(8);
-    if (error) console.error(error);
-    setCategories(data || []);
-    setLoading(false);
-  };
-
-  const loadJobs = async () => {
-    const { data, error } = await supabase
-      .from("jobs")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(6);
-    if (error) console.error(error);
-    setJobs(data || []);
-  };
-
-  /* AUTO SLIDER – Smooth Fade */
-  useEffect(() => {
-    const interval = setInterval(() => {
+  /* AUTO SLIDER */
+  const startInterval = useCallback(() => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 5000);
-    return () => clearInterval(interval);
+    }, SLIDE_INTERVAL_MS);
   }, []);
 
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % slides.length);
+  useEffect(() => {
+    startInterval();
+    return () => clearInterval(intervalRef.current);
+  }, [startInterval]);
+
+  /* ONLY PLAY THE ACTIVE VIDEO — pause the rest to save bandwidth/battery */
+  useEffect(() => {
+    videoRefs.current.forEach((videoEl, index) => {
+      if (!videoEl) return;
+      if (index === currentSlide) {
+        videoEl.currentTime = 0;
+        videoEl.play().catch(() => {});
+      } else {
+        videoEl.pause();
+      }
+    });
+  }, [currentSlide]);
+
+  const goToSlide = (index) => {
+    setCurrentSlide(index);
+    startInterval(); // reset timer so it doesn't double-advance right after a manual click
+  };
+
+  const nextSlide = () => goToSlide((currentSlide + 1) % slides.length);
   const prevSlide = () =>
-    setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+    goToSlide(currentSlide === 0 ? slides.length - 1 : currentSlide - 1);
 
   /* SEARCH */
   const handleSearch = () => {
-    if (!searchQuery.trim()) return;
-    window.location.href = createPageUrl(`Categories?search=${searchQuery}`);
+    const query = searchQuery.trim();
+    if (!query) return;
+    window.location.href = createPageUrl(
+      `Categories?search=${encodeURIComponent(query)}`
+    );
   };
 
-  const features = [
-    { icon: Shield, title: "Secure Escrow", description: "Your payment stays protected until the job is completed" },
-    { icon: Users, title: "Verified Providers", description: "Connect with trusted professionals in your area" },
-    { icon: Wallet, title: "Easy Payments", description: "Pay easily with secure mobile payment systems" },
-  ];
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter") handleSearch();
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
-
       {/* HERO */}
       <section className="relative h-[90vh] overflow-hidden">
         {slides.map((slide, index) => (
           <video
-            key={index}
+            key={slide.video}
             ref={(el) => (videoRefs.current[index] = el)}
             src={slide.video}
-            autoPlay
+            // Only the active/adjacent slides need to preload; the rest stay metadata-only
+            preload={
+              index === currentSlide ||
+              index === (currentSlide + 1) % slides.length
+                ? "auto"
+                : "none"
+            }
             loop
             muted
             playsInline
+            disablePictureInPicture
+            aria-hidden={index !== currentSlide}
             className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
               index === currentSlide ? "opacity-100" : "opacity-0"
             }`}
@@ -153,6 +204,7 @@ export default function Home() {
                 <Input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={handleSearchKeyDown}
                   placeholder="Search services..."
                   className="bg-white text-black pl-12 h-14 rounded-xl"
                 />
@@ -177,84 +229,58 @@ export default function Home() {
           </div>
         </div>
 
-        {/* SLIDER ARROWS   Top Rated Professionals*/}
+        {/* SLIDER ARROWS */}
         <button
           onClick={prevSlide}
+          aria-label="Previous slide"
           className="absolute left-6 top-1/2 -translate-y-1/2 bg-black/40 p-3 rounded-full text-white"
         >
           <ChevronLeft size={26} />
         </button>
         <button
           onClick={nextSlide}
+          aria-label="Next slide"
           className="absolute right-6 top-1/2 -translate-y-1/2 bg-black/40 p-3 rounded-full text-white"
         >
           <ChevronRight size={26} />
         </button>
+
+        {/* SLIDE DOTS */}
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+          {slides.map((_, index) => (
+            <button
+              key={index}
+              onClick={() => goToSlide(index)}
+              aria-label={`Go to slide ${index + 1}`}
+              className={`w-2.5 h-2.5 rounded-full transition-all ${
+                index === currentSlide ? "bg-[#FF6633] w-6" : "bg-white/60"
+              }`}
+            />
+          ))}
+        </div>
       </section>
 
-      {/* TRUST STATS */}
-      {/* <section className="py-12 bg-white border-y">
-        <div className="max-w-6xl mx-auto grid grid-cols-3 text-center">
-          <div>
-            <h3 className="text-3xl font-bold text-[#FF6633]">2000+</h3>
-            <p className="text-gray-600">Verified Providers</p>
-          </div>
-          <div>
-            <h3 className="text-3xl font-bold text-[#FF6633]">10K+</h3>
-            <p className="text-gray-600">Jobs Completed</p>
-          </div>
-          <div>
-            <h3 className="text-3xl font-bold text-[#FF6633]">35+</h3>
-            <p className="text-gray-600">Service Categories</p>
-          </div>
-        </div>
-      </section> */}
-
-      {/* JOBS */}
-      {/* <section className="py-16 bg-white">
-        <div className="max-w-7xl mx-auto px-6">
-          <h2 className="text-3xl font-bold text-gray-900 mb-10 text-center">
-            Latest Jobs Posted
-          </h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {jobs.map((job) => (
-              <div key={job.id} className="bg-gray-50 p-6 rounded-xl shadow-sm">
-                <h3 className="font-semibold text-lg text-gray-900 mb-2">{job.title}</h3>
-                <p className="text-gray-600 mb-4">Budget: ${job.budget}</p>
-                <Link to={createPageUrl(`JobDetails?id=${job.id}`)}>
-                  <button className="text-[#FF6633] font-medium">View Job</button>
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section> */}
-
-      {/* FEATURE Verified Providers */}
+      {/* FEATURES */}
       <section className="py-16 bg-gray-100">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid md:grid-cols-3 gap-6">
             {features.map((feature, index) => (
-              <div key={index} className="bg-white shadow-md rounded-2xl p-6 text-center">
+              <div
+                key={index}
+                className="bg-white shadow-md rounded-2xl p-6 text-center"
+              >
                 <div className="w-14 h-14 rounded-2xl bg-[#FF6633]/10 flex items-center justify-center mx-auto mb-4">
                   <feature.icon className="w-7 h-7 text-[#FF6633]" />
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  {feature.title}
+                </h3>
                 <p className="text-gray-600 text-sm">{feature.description}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
-
-      {/* FEATURED PROVIDERS */}
-      {/* <section className="py-16 bg-white">
-        <div className="max-w-7xl mx-auto px-6 text-center">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Top Rated Professionals</h2>
-          <p className="text-gray-600 mb-12">Verified providers with excellent ratings</p>
-          <FeaturedProviders />
-        </div>
-      </section> */}
 
       {/* MAP SECTION */}
       <section className="py-16 bg-[#0A0E1A] text-white text-center">
@@ -273,19 +299,32 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex justify-between mb-10">
             <div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-2">Browse Categories</h2>
+              <h2 className="text-3xl font-bold text-gray-900 mb-2">
+                Browse Categories
+              </h2>
               <p className="text-gray-600">Explore services from professionals</p>
             </div>
-            <Link to={createPageUrl("Categories")} className="flex items-center gap-2 text-[#FF6633]">
+            <Link
+              to={createPageUrl("Categories")}
+              className="flex items-center gap-2 text-[#FF6633]"
+            >
               View All <ChevronRight size={16} />
             </Link>
           </div>
+
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[...Array(8)].map((_, i) => (
-                <div key={i} className="bg-white h-40 rounded-xl shadow animate-pulse" />
+                <div
+                  key={i}
+                  className="bg-white h-40 rounded-xl shadow animate-pulse"
+                />
               ))}
             </div>
+          ) : categories.length === 0 ? (
+            <p className="text-gray-500 text-center py-10">
+              No categories available right now — check back soon.
+            </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {categories.map((category) => (
