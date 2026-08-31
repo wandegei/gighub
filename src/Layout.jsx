@@ -141,7 +141,7 @@ export default function Layout({ children, currentPageName }) {
           </div>
         </aside>
 
-        {/* Mobile Header for Dashboard */}
+        {/* Mobile Header for Dashboard <header className="fixed top-0 left-0 right-0 z-50 bg-[#0F1117]/95 backdrop-blur-md border-b border-[#2A2D3E]"> */}
         <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-[#607bca] border-b border-[#2A2D3E]">
           <div className="flex items-center justify-between px-4 h-16">
             <Logo mobile />
@@ -191,7 +191,7 @@ export default function Layout({ children, currentPageName }) {
   return (
     <div className="min-h-screen bg-[#455ca0] flex flex-col">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-[#0F1117]/95 backdrop-blur-md border-b border-[#2A2D3E]">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[#1a2452]/95 backdrop-blur-md border-b border-[#2A2D3E]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 lg:h-20">
             {/* Logo */}

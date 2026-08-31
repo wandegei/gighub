@@ -18,7 +18,10 @@ export default function AIAssistant() {
 
   useEffect(() => {
     const loadData = async () => {
-      const { data: { user: supaUser }, error } = await supabase.auth.getUser();
+      const {
+        data: { user: supaUser },
+        error,
+      } = await supabase.auth.getUser();
       if (error || !supaUser) {
         toast.error("Failed to fetch user");
         setLoading(false);
@@ -56,47 +59,71 @@ How can I help you today?`,
   }, []);
 
   const handleSend = async () => {
-  if (!input.trim() || sending) return;
+    if (!input.trim() || sending) return;
 
-  const userMessage = input.trim();
-  setInput("");
-  setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
-  setSending(true);
+    const userMessage = input.trim();
+    setInput("");
+    setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
+    setSending(true);
 
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) throw new Error("You must be logged in");
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("You must be logged in");
 
-    // Use dynamic prompt, but fallback to a simple test prompt
-    const context = `You are a helpful AI assistant for mikono gigs (Uganda).
+      const context = `You are a helpful AI assistant for mikono gigs (Uganda).
 User: ${profile?.full_name || "User"}
 Role: ${profile?.user_type || "unknown"}`;
 
-    const prompt = `${context}\n\nUser question: ${userMessage || "Hello AI! Respond briefly for testing."}`;
+      const prompt = `${context}\n\nUser question: ${
+        userMessage || "Hello AI! Respond briefly for testing."
+      }`;
 
-    const response = await fetch(`${baseURL}/supabase-functions-new-ai-assistant`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify({ prompt }),
-    });
+      const response = await fetch(
+        `${baseURL}/supabase-functions-new-ai-assistant`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ prompt }),
+        }
+      );
 
-    if (!response.ok) throw new Error("Request failed");
+      // Read the body once, regardless of success/failure, so we can
+      // surface the real error message instead of a generic one.
+      const data = await response.json().catch(() => ({}));
 
-    const data = await response.json();
-    console.log("AI RESPONSE:", data);
+      if (!response.ok) {
+        console.error("AI function error response:", response.status, data);
+        throw new Error(
+          data.error || data.details || `Request failed (${response.status})`
+        );
+      }
 
-    setMessages((prev) => [...prev, { role: "assistant", content: data.answer }]);
-  } catch (error) {
-    console.error("HANDLE SEND ERROR:", error);
-    setMessages((prev) => [...prev, { role: "assistant", content: "⚠️ Something went wrong. Please try again." }]);
-  }
+      console.log("AI RESPONSE:", data);
 
-  setSending(false);
-};
+      const answer =
+        typeof data.answer === "string" && data.answer.trim()
+          ? data.answer
+          : "Sorry, I couldn't generate a response. Please try again.";
+
+      setMessages((prev) => [...prev, { role: "assistant", content: answer }]);
+    } catch (error) {
+      console.error("HANDLE SEND ERROR:", error);
+      const errorText =
+        error instanceof Error && error.message
+          ? `⚠️ ${error.message}`
+          : "⚠️ Something went wrong. Please try again.";
+      setMessages((prev) => [...prev, { role: "assistant", content: errorText }]);
+      toast.error("AI Assistant request failed");
+    }
+
+    setSending(false);
+  };
 
   if (loading) return <div className="p-6 lg:p-8">Loading...</div>;
 
@@ -122,10 +149,18 @@ Role: ${profile?.user_type || "unknown"}`;
       </div>
 
       <div className="max-w-4xl mx-auto">
-        <div className="card-dark flex flex-col" style={{ height: "calc(100vh - 300px)" }}>
+        <div
+          className="card-dark flex flex-col"
+          style={{ height: "calc(100vh - 300px)" }}
+        >
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
             {messages.map((msg, idx) => (
-              <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div
+                key={idx}
+                className={`flex ${
+                  msg.role === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
                 <div
                   className={`max-w-[80%] rounded-2xl px-4 py-3 ${
                     msg.role === "user"
@@ -137,16 +172,28 @@ Role: ${profile?.user_type || "unknown"}`;
                     <ReactMarkdown
                       className="prose prose-sm prose-invert max-w-none"
                       components={{
-                        p: ({ children }) => <p className="text-white mb-2 last:mb-0">{children}</p>,
-                        ul: ({ children }) => <ul className="text-white list-disc ml-4 mb-2">{children}</ul>,
-                        li: ({ children }) => <li className="text-white mb-1">{children}</li>,
-                        strong: ({ children }) => <strong className="text-[#FF6B3D]">{children}</strong>,
+                        p: ({ children }) => (
+                          <p className="text-white mb-2 last:mb-0">{children}</p>
+                        ),
+                        ul: ({ children }) => (
+                          <ul className="text-white list-disc ml-4 mb-2">
+                            {children}
+                          </ul>
+                        ),
+                        li: ({ children }) => (
+                          <li className="text-white mb-1">{children}</li>
+                        ),
+                        strong: ({ children }) => (
+                          <strong className="text-[#FF6B3D]">{children}</strong>
+                        ),
                       }}
                     >
                       {msg.content}
                     </ReactMarkdown>
                   ) : (
-                    <p style={{ color: "black" }}>{msg.content}</p>
+                    // User bubble has an orange gradient background — white text
+                    // is what's actually readable here, not black.
+                    <p className="text-white">{msg.content}</p>
                   )}
                 </div>
               </div>
@@ -176,7 +223,11 @@ Role: ${profile?.user_type || "unknown"}`;
                 rows={2}
                 disabled={sending}
               />
-              <Button onClick={handleSend} disabled={sending || !input.trim()} className="btn-primary">
+              <Button
+                onClick={handleSend}
+                disabled={sending || !input.trim()}
+                className="btn-primary"
+              >
                 <Send className="w-4 h-4" />
               </Button>
             </div>

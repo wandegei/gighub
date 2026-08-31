@@ -12,6 +12,8 @@ import {
   ChevronRight,
   ChevronLeft,
   MapPin,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -83,6 +85,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
 
   const videoRefs = useRef([]);
   const intervalRef = useRef(null);
@@ -129,12 +132,28 @@ export default function Home() {
       if (!videoEl) return;
       if (index === currentSlide) {
         videoEl.currentTime = 0;
-        videoEl.play().catch(() => {});
+        videoEl.muted = isMuted;
+        videoEl.play().catch(() => {
+          // Autoplay with sound can still be blocked in some browsers —
+          // fall back to muted so playback doesn't just stop.
+          videoEl.muted = true;
+          setIsMuted(true);
+          videoEl.play().catch(() => {});
+        });
       } else {
         videoEl.pause();
       }
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSlide]);
+
+  /* Apply mute toggle to whichever video is currently playing */
+  useEffect(() => {
+    const activeVideo = videoRefs.current[currentSlide];
+    if (activeVideo) activeVideo.muted = isMuted;
+  }, [isMuted, currentSlide]);
+
+  const toggleMute = () => setIsMuted((prev) => !prev);
 
   const goToSlide = (index) => {
     setCurrentSlide(index);
@@ -175,7 +194,7 @@ export default function Home() {
                 : "none"
             }
             loop
-            muted
+            muted={index === currentSlide ? isMuted : true}
             playsInline
             disablePictureInPicture
             aria-hidden={index !== currentSlide}
@@ -243,6 +262,15 @@ export default function Home() {
           className="absolute right-6 top-1/2 -translate-y-1/2 bg-black/40 p-3 rounded-full text-white"
         >
           <ChevronRight size={26} />
+        </button>
+
+        {/* MUTE / UNMUTE TOGGLE */}
+        <button
+          onClick={toggleMute}
+          aria-label={isMuted ? "Unmute video" : "Mute video"}
+          className="absolute bottom-6 right-6 bg-black/40 p-3 rounded-full text-white z-10"
+        >
+          {isMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}
         </button>
 
         {/* SLIDE DOTS */}
