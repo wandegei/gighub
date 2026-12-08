@@ -23,7 +23,7 @@ export default function Logo({
       >
         <img
           src={LOGO_URL}
-          alt="Mikono Gigs"
+          alt="Gighub"
           className="w-full h-full object-contain"
           draggable={false}
         />
@@ -35,7 +35,7 @@ export default function Logo({
             mobile ? "text-base" : "text-base sm:text-lg md:text-xl"
           }`}
         >
-          Mikono Gigs
+          Gighub
         </h1>
 
         {showTagline && (

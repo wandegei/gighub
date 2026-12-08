@@ -434,7 +434,7 @@ export default function Layout({ children, currentPageName }) {
             </div>
           </div>
           <div className="mt-8 pt-8 border-t border-[#2A2D3E] text-center">
-            <p className="text-gray-500 text-sm">© 2026 Mikono Skills. All rights reserved.</p>
+            <p className="text-gray-500 text-sm">© 2026 Gighub. All rights reserved.</p>
           </div>
         </div>
       </footer>
