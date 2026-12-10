@@ -77,6 +77,9 @@ export default function JobDetail() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
+  const [paymentPhone, setPaymentPhone] = useState('');
+  const [paymentNetwork, setPaymentNetwork] = useState('MTN');
+  const [sandboxReference, setSandboxReference] = useState('');
   const [confirmDialog, setConfirmDialog] = useState({ open: false, action: null });
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [existingReview, setExistingReview] = useState(null);
@@ -209,40 +212,44 @@ export default function JobDetail() {
     loadData();
   };
 
-// handleFlutterwavePayment
-const handleFlutterwavePayment = async () => {
+// RukaPay sandbox collection — no live money movement.
+const handleRukaPayPayment = async () => {
+  if (!paymentPhone.trim()) {
+    toast.error('Enter the mobile-money number for this sandbox test');
+    return;
+  }
+
   try {
     setProcessing(true);
+    setSandboxReference('');
 
     const { data, error } = await supabase.functions.invoke(
-      "supabase-functions-new-flutterwave-payment",
+      'rukapay-sandbox-collection',
       {
         body: {
-          amount: job.agreed_amount,
-          email: user.email,
-          job_id: job.id,
+          amount: Math.round(Number(job.agreed_amount)),
+          phoneNumber: paymentPhone,
+          mnoProvider: paymentNetwork,
+          narration: `Gighub sandbox payment for ${job.title}`,
         },
       }
     );
 
     if (error) throw error;
-
-    console.log("Flutterwave response:", data);
-
-    if (data?.data?.link) {
-      window.location.href = data.data.link;
-    } else {
-      toast.error("Failed to initialize payment");
+    if (!data?.success || !data?.partnerReference) {
+      throw new Error(data?.error || 'RukaPay sandbox did not accept the request');
     }
 
+    setSandboxReference(data.partnerReference);
+    toast.success('RukaPay sandbox request submitted. Await provider confirmation.');
   } catch (err) {
-    console.error(err);
-    toast.error("Payment failed to start");
+    console.error('RukaPay sandbox error:', err);
+    toast.error(err?.message || 'Unable to start RukaPay sandbox payment');
   } finally {
     setProcessing(false);
   }
 };
-// handleFlutterwavePayment
+
 
 
   const handleStartJob = async () => {
@@ -525,19 +532,48 @@ const handleFlutterwavePayment = async () => {
             )} */}
 
             {isClient && job.status === 'pending' && (
-                <Button 
-                  onClick={handleFlutterwavePayment}
-                  disabled={processing}
-                  className="btn-primary"
-                >
-                  {processing ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Lock className="w-4 h-4 mr-2" />
-                  )}
-                  Pay with Flutterwave ({formatAmount(job.agreed_amount)})
-                </Button>
-              )}
+              <div className="w-full max-w-xl space-y-3">
+                <p className="text-sm text-gray-400">
+                  RukaPay sandbox test · No real money will be collected.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-2">
+                  <input
+                    type="tel"
+                    value={paymentPhone}
+                    onChange={(e) => setPaymentPhone(e.target.value)}
+                    placeholder="2567XXXXXXXX"
+                    className="input-dark rounded-md px-3 py-2 text-white"
+                    aria-label="Ugandan mobile money number"
+                  />
+                  <select
+                    value={paymentNetwork}
+                    onChange={(e) => setPaymentNetwork(e.target.value)}
+                    className="input-dark rounded-md px-3 py-2 text-white"
+                    aria-label="Mobile money network"
+                  >
+                    <option value="MTN">MTN Mobile Money</option>
+                    <option value="AIRTEL">Airtel Money</option>
+                  </select>
+                  <Button
+                    onClick={handleRukaPayPayment}
+                    disabled={processing || !paymentPhone.trim()}
+                    className="btn-primary"
+                  >
+                    {processing ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Lock className="w-4 h-4 mr-2" />
+                    )}
+                    Test RukaPay
+                  </Button>
+                </div>
+                {sandboxReference && (
+                  <p className="text-xs text-gray-400 break-all">
+                    Sandbox reference: {sandboxReference}
+                  </p>
+                )}
+              </div>
+            )}
             
             {isProvider && job.status === 'funded' && (
               <Button 
