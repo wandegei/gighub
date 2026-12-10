@@ -15,11 +15,11 @@ Status: sandbox preparation only. No live payment calls or database changes have
 
 ## Current Gighub findings
 - Gighub Supabase project: cwvfozdugyzkzalbrhpo.
-- Existing active functions include supabase-functions-new-flutterwave-payment and functions-flutterwave-webhook.
-- Existing public.payments stores job_id, tx_ref, flw_tx_id, amount, status. Existing transactions and jobs are also used by the UI.
-- JobDetail.jsx currently invokes the Flutterwave function and labels the payment action "Pay with Flutterwave".
-- Existing payment initialization accepts amount/email/job_id from the browser and writes a pending payment before provider initialization. This must be replaced with server-side authentication, job ownership and amount lookup from the database.
-- Existing webhook marks job funded and records transactions. The RukaPay callback must not be trusted as proof of payment by itself; fetch the transaction status from RukaPay using the server-side key and compare partnerReference, amount, currency and expected job before marking funded.
+- Gighub's legacy payment tables contain historical provider-specific fields (`tx_ref`, `flw_tx_id`) alongside amount and status. Preserve existing rows during migration; do not reuse Flutterwave-specific fields for new RukaPay references.
+- `JobDetail.jsx` now invokes `rukapay-sandbox-collection` and displays RukaPay sandbox payment controls for MTN/Airtel.
+- The new sandbox collection and callback functions are deliberately isolated and do not update `payments`, `jobs`, `transactions`, or wallets.
+- Legacy Flutterwave Edge Functions were present in the deployed Supabase project at the time of audit. They are no longer called by the updated frontend. They must be retired from the deployed project once the replacement is validated; the current Supabase connection does not expose a delete-function action.
+- Before real payment settlement is enabled, replace the smoke-test-only collection with a production-grade RukaPay function that validates the caller's job ownership and agreed amount from the database. Verify callbacks by querying RukaPay server-to-server and compare partnerReference, amount, currency and status before updating application state.
 
 ## Proposed safe flow
 1. Authenticated client requests payment for a job.
@@ -34,12 +34,12 @@ Status: sandbox preparation only. No live payment calls or database changes have
 - Never put RukaPay keys in Vite/browser variables or source code.
 - Never accept amount, currency, job owner or final status from the browser/callback as authoritative.
 - Use unique partnerReference and idempotent database transitions.
-- Preserve historical Flutterwave fields, payment rows and functions during migration.
+- Preserve historical payment rows and legacy reference values for audit. New RukaPay payments must use provider-neutral references and must not depend on Flutterwave-specific columns.
 - Do not release escrow merely because a payment is collected. Escrow custody, safeguarding, settlement and release authority must be agreed with RukaPay and reviewed separately.
 - RukaPay docs describe collections crediting the partner wallet. Bank transfers are documented as payouts; do not infer bank-account collection support from that.
 - RukaPay webhook page documents callback payload and SUCCESS/FAILED but does not describe a cryptographic callback signature in the reviewed section. Verify callbacks by querying provider status with the secret key before changing money state.
 
-## Required before implementation
+## Required before production settlement
 - RukaPay sandbox API key and partner authentication mode (API_KEY_ONLY or API_KEY_AND_TOKEN).
 - Sandbox test phone numbers/outcomes and callback delivery expectations.
 - Written confirmation of partner wallet settlement, fees, settlement timing, reversals/refunds, escrow custody and whether sub-merchant/marketplace flows are allowed.
