@@ -40,7 +40,7 @@ serve(async (req) => {
     { headers },
   );
   const raw = await statusResponse.text();
-  let statusData: unknown;
+  let statusData: Record<string, unknown>;
   try {
     statusData = JSON.parse(raw);
   } catch {
@@ -54,18 +54,27 @@ serve(async (req) => {
       sandbox: true,
       partnerReference,
       providerStatus: statusResponse.status,
-      providerResponse: statusData,
     }, 502);
   }
 
-  // Intentionally no database or wallet updates here. This smoke-test callback
-  // proves the provider can be queried; settlement logic is a separate reviewed phase.
+  const verifiedTransaction = (
+    statusData.transaction && typeof statusData.transaction === "object"
+  ) ? statusData.transaction as Record<string, unknown> : {};
+  const verifiedReference = String(
+    verifiedTransaction.partnerReference ?? verifiedTransaction.reference ?? "",
+  );
+  if (verifiedReference !== partnerReference) {
+    return json({ received: true, verified: false, sandbox: true }, 409);
+  }
+
+  // Deliberately return only a minimal status summary and make no database,
+  // wallet, job, or escrow changes in this smoke-test endpoint.
   return json({
     received: true,
     verified: true,
     sandbox: true,
     partnerReference,
-    providerResponse: statusData,
-    message: "Provider status was re-queried. No wallet, job, or escrow state was changed.",
+    transactionStatus: String(verifiedTransaction.status ?? "UNKNOWN"),
+    message: "Provider status was re-queried. No application payment state was changed.",
   });
 });
