@@ -1,7 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const allowedOrigin = Deno.env.get("APP_ALLOWED_ORIGIN");
 const corsHeaders = {
-  "Access-Control-Allow-Origin": Deno.env.get("APP_ALLOWED_ORIGIN") ?? "",
+  "Access-Control-Allow-Origin": allowedOrigin ?? "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -21,10 +22,13 @@ Deno.serve(async (req) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const clientId = Deno.env.get("EVERSEND_CLIENT_ID");
   const clientSecret = Deno.env.get("EVERSEND_CLIENT_SECRET");
+  const requestOrigin = req.headers.get("Origin");
 
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !clientId || !clientSecret) {
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !clientId || !clientSecret || !allowedOrigin) {
     return json({ error: "Payment service is not configured." }, 503);
   }
+
+  if (requestOrigin && requestOrigin !== allowedOrigin) return json({ error: "Origin not allowed." }, 403);
 
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return json({ error: "Authentication required." }, 401);
