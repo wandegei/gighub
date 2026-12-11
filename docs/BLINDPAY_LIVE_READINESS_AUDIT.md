@@ -92,3 +92,35 @@ Do not paste API keys, client secrets, webhook secrets, OTPs, or full bank accou
 - No Eversend API request was sent.
 - No real collection or payout was initiated.
 - No credentials or secrets were copied into source control.
+
+## Detailed RLS findings from live policy inspection
+
+### Gighub
+- `public.orders`: policy `allow all`, role `public`, command `ALL`, predicate `true`. This allows unauthenticated and authenticated callers to read/write every row.
+- `public.transactions`: same unrestricted `allow all` policy. This is a direct financial integrity risk.
+- `public.services`: unrestricted `Allow all` policy exists in addition to read/insert policies.
+- `public.payments`: RLS is enabled and no policy exists. Ordinary clients cannot access rows under RLS; trusted service-role functions can. Keep this server-only until a carefully scoped participant read policy is designed.
+- `public.wallets`: authenticated users can create and read their own wallet rows; no client update policy was found. Wallet balance changes must remain server-side.
+- `public.jobs`: clients can create jobs; both client and provider can update the full row. The current policy does not restrict which columns either party can change, so a user can potentially alter `agreed_amount` or `status` through direct table updates.
+- `public.provider_categories`: policy named "Users manage their provider categories" has `USING true` and `WITH CHECK true`, so it is not scoped to the current user.
+- Other non-payment policies (profiles, reviews, messages, conversations, verifications) need a separate product-wide review; this audit does not attempt to rewrite them.
+
+### BlindPay
+- `public.notifications`: unrestricted `Allow all access` policy for `public`.
+- `public.orders`: users can insert, update and read rows where `user_id = auth.uid()`. Client-side updates to `status` and `amount` are still inappropriate for an escrow ledger.
+- `public.transactions`: users can insert and read rows where `user_id = auth.uid()`. Client-created transaction records must not be treated as proof of funds or a ledger movement.
+- `public.wallets`: users can insert and read their own wallet rows. There is no locked-balance field in the live table, and balance writes must not be client-controlled.
+- `public.disputes`: users can insert and read their own disputes.
+- The live schema contains no separate escrow ledger or immutable provider webhook-event table in the inspected tables.
+
+## Immediate security remediation design (migration draft only)
+
+1. Remove unrestricted Gighub `orders` and `transactions` policies. Replace with authenticated participant-only SELECT policies; all financial INSERT/UPDATE/DELETE operations should go through trusted Edge Functions until the ledger migration is complete.
+2. Remove Gighub `services` unrestricted ALL policy and retain explicit public SELECT plus separately scoped authenticated write policies after auditing the service ownership columns.
+3. Remove the broad Gighub `provider_categories` policy and replace it with a profile-owner predicate once the table's ownership key is verified.
+4. Keep Gighub `payments` server-only until safe participant reads are implemented.
+5. For BlindPay, remove unrestricted notification access and scope notifications to their owner.
+6. Remove client INSERT/UPDATE policies from BlindPay financial `orders`, `transactions` and `wallets`. Replace them with read-only participant policies where the live columns support it; all state changes and ledger postings must be service-only.
+7. Add an append-only ledger and webhook inbox with unique provider event IDs and idempotency keys. Use database transactions/RPCs to post paired ledger entries atomically.
+8. Do not apply these changes blindly to production: first inventory every frontend query/mutation, write migration tests against a restored copy, and stage a rollback plan.
+
