@@ -70,3 +70,12 @@
 - Peter's existing webhook endpoint is plain HTTP; a trusted HTTPS endpoint is required.
 - Need agree the service-to-service contract and canonical escrow ledger between Gighub and BlindPay before implementing release.
 - Existing Gighub payments table only has a limited pending/successful/failed status and legacy flw_tx_id; schema hardening is required for payout lifecycle and webhook idempotency.
+
+## Additional critical finding: Eversend API product/version
+The public developer portal exposes the legacy API Reference v1.0 (clientId/clientSecret -> /v1/auth/token and /v1/payouts/quotation) as well as newer Eversend Platform API material describing a different rail-based payout model (e.g. mtn_momo and airtel_money), idempotency and sandbox-first onboarding. Peter/Bwanika instructed us to use the "new" API. The dashboard's Client ID / Client Secret screenshot does not by itself prove which API product those credentials enable. Do not mix the new Platform API payload with legacy v1.0 endpoints. Obtain the exact account-specific base URL, version, auth, Uganda rails, idempotency and webhook signature contract from Eversend before production implementation. See docs/EVERSEND_PAYOUT_AND_LEDGER_CONTRACT.md.
+
+## Current development status
+- Committed a detailed provider payout / BlindPay ledger contract to the development branch.
+- No payout code has been deployed or called; no live money moved.
+- Current Gighub payments schema has only pending/successful/failed states; separate payout and webhook event tables plus RLS are needed.
+- BlindPay's authoritative release API and service-to-service authentication must be inspected and agreed before payout execution is implemented.
