@@ -71,11 +71,16 @@
 - Need agree the service-to-service contract and canonical escrow ledger between Gighub and BlindPay before implementing release.
 - Existing Gighub payments table only has a limited pending/successful/failed status and legacy flw_tx_id; schema hardening is required for payout lifecycle and webhook idempotency.
 
-## Additional critical finding: Eversend API product/version
-The public developer portal exposes the legacy API Reference v1.0 (clientId/clientSecret -> /v1/auth/token and /v1/payouts/quotation) as well as newer Eversend Platform API material describing a different rail-based payout model (e.g. mtn_momo and airtel_money), idempotency and sandbox-first onboarding. Peter/Bwanika instructed us to use the "new" API. The dashboard's Client ID / Client Secret screenshot does not by itself prove which API product those credentials enable. Do not mix the new Platform API payload with legacy v1.0 endpoints. Obtain the exact account-specific base URL, version, auth, Uganda rails, idempotency and webhook signature contract from Eversend before production implementation. See docs/EVERSEND_PAYOUT_AND_LEDGER_CONTRACT.md.
+## Eversend API product/version — corrected after dashboard review
 
-## Current development status
-- Committed a detailed provider payout / BlindPay ledger contract to the development branch.
-- No payout code has been deployed or called; no live money moved.
-- Current Gighub payments schema has only pending/successful/failed states; separate payout and webhook event tables plus RLS are needed.
-- BlindPay's authoritative release API and service-to-service authentication must be inspected and agreed before payout execution is implemented.
+Peter's dashboard explicitly shows Developers v1, base URL https://api.eversend.co/v1, Client ID / Client Secret authentication and the matching Developers webhook settings. The account transaction history supplied by the account operator shows prior successful UGX mobile-money collections and a UGX payout. The integration target for this account is therefore the documented Developers v1 contract, not the separate Eversend Platform API. Do not mix Platform API key formats, unified routes, rail payloads or webhook rules into this integration.
+
+Official Developers v1 references:
+- API overview: https://eversend.readme.io/reference/api-overview
+- Authentication: https://eversend.readme.io/reference/authentication-1
+- Mobile-money collection: https://eversend.readme.io/reference/mobile-money-collection
+- Payout quotation: https://eversend.readme.io/reference/create-payout-quotation
+- Webhooks: https://eversend.readme.io/reference/webhooks
+
+The credentials previously pasted in chat have been rotated, according to the account operator. Store replacement values only as Supabase Edge Function secrets. Sandbox/test credentials have not been identified; confirm whether test mode exists and whether the account requires OTP phone verification for collections. Exact enabled Uganda routes, bank coverage, limits, fees, settlement timing, refunds/reversals and marketplace/escrow permission still require confirmation.
+
