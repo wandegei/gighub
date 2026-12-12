@@ -22,7 +22,7 @@ Status: release planning and source audit. This document does not claim that And
 
 ### Critical application/security findings
 - The inspected `src/lib/AuthContext.jsx` does not provide `isLoadingPublicSettings` or `authError`, although `src/App.jsx` reads those values. The current top-level routing/authentication contract is inconsistent and must be repaired and tested before release.
-- `src/pages/JobDetail.jsx` contains browser-side wallet balance changes, job status transitions, transaction inserts and a “Payment released to provider” success message. These must be removed or routed through authenticated server-side BlindPay operations. The existing draft wallet PR does not cover all of these paths.
+- `src/pages/JobDetail.jsx` on the default branch contains browser-side wallet balance changes, job status transitions, transaction inserts and a “Payment released to provider” success message. Draft PR #7 removes the legacy Flutterwave call and disables browser-side funding/release actions on a separate feature branch. It is not merged or build-tested; remaining job lifecycle transitions still need server-side authorisation.
 - `src/pages/JobDetail.jsx` also contains a legacy Flutterwave payment invocation. This conflicts with the agreed Eversend/BlindPay architecture and must be removed or formally isolated before release.
 - `src/pages/DashboardOrders.jsx` directly updates order approvals/rejections and creates orders from the browser. Authoritative workflow transitions must be validated server-side; database RLS must not be treated as a substitute for business-state validation.
 - `src/pages/AdminDashboard.jsx` performs admin checks in the browser and writes user/service moderation fields directly. Server-side authorisation and audited moderation operations must be verified independently.
@@ -79,3 +79,5 @@ Status: release planning and source audit. This document does not claim that And
 - No Apple or Google store submission was made.
 - Native project generation and package installation are not yet complete.
 - Findings above are source-level audit findings; they still require automated tests and controlled role-based verification before being considered fully remediated.
+- No CI workflow was visible in the repository root audit, and no lint/build result has been obtained for the draft changes. Add automated CI and require green checks before merging release/security PRs.
+- Draft PR #7: https://github.com/wandegei/gighub/pull/7 (fail-closed removal of legacy Flutterwave and browser-side wallet funding/release).
