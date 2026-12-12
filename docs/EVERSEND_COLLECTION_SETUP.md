@@ -1,56 +1,74 @@
-# Eversend collection integration — legacy draft, not deployable
+# Eversend Developers v1 — account integration
 
-Status: superseded on 2026-12-11. Keep this file only as a record of the earlier Merchant API investigation.
+Status: Peter's dashboard confirms that this account uses Developers v1 / Eversend API Reference v1.0. This corrects the earlier assumption that the dashboard credentials belonged to the newer Eversend Platform API.
 
-**Do not deploy or call the accompanying `eversend-create-collection` function.** It uses the older Merchant API authentication flow (`clientId/clientSecret -> GET /v1/auth/token`) and the older `POST /v1/collections/momo` request shape. Peter/Bwanika have confirmed that Peter's account is intended to use the newer Eversend Platform API.
+## Confirmed from the dashboard
 
-## Why this draft is superseded
+- API product: Developers v1.
+- Base URL: https://api.eversend.co/v1.
+- Authentication: Client ID + Client Secret exchanged for a bearer token.
+- Webhook settings: endpoint URL + signing secret.
+- IP whitelist setting is available.
+- Account transaction history shows successful UGX mobile-money collections and a successful UGX payout. This confirms prior account activity, not every possible API entitlement.
 
-The current public Eversend Platform material shows a different credential pattern (examples use `Bearer sk_test_...` / `Bearer sk_live_...`) and a unified `POST /v1/collections` endpoint. Do not combine those Platform API calls with the legacy token-generation endpoint or legacy collection payload.
+## Documented API flows
 
-The Platform API's public material confirms:
-- Collections endpoint: `POST /v1/collections`.
-- Collection lifecycle: `created -> pending -> received -> settled`, with signed webhooks and idempotency.
-- Sandbox and production credentials are supported.
-- Uganda is listed among the markets served by Eversend Platform.
+### Authentication
+GET https://api.eversend.co/v1/auth/token
+Headers: clientId and clientSecret.
+The response contains a token used as Authorization: Bearer <token>.
 
-Public references:
-- https://eversend.co/infra/collections
-- https://eversend.co/platform/apis
-- https://eversend.co/platform/coverage/uganda
-- https://eversend.co/platform/guides/integrate-mobile-money-payouts
+### Uganda mobile-money collection
+POST https://api.eversend.co/v1/collections/momo
+Required body fields: phone (international format), amount, country=UG, currency=UGX.
+Optional fields include customer and transactionRef.
+The OTP object is optional only under Eversend's documented account conditions. Confirm whether Peter's account requires phone verification or has been whitelisted before enabling collections.
 
-## Do not use these legacy settings for the new integration
+### Payouts
+First request a quote:
+POST https://api.eversend.co/v1/payouts/quotation
+Required fields include sourceWallet, amount, type (momo or bank), destinationCountry, destinationCurrency and amountType.
+Then submit the returned quote token to POST https://api.eversend.co/v1/payouts with the beneficiary fields required for the selected payout type.
+Mobile-money and bank payout bodies differ. Retrieve supported countries/banks and bank codes from Eversend; do not accept arbitrary bank codes from clients.
 
-The following items belong to the old draft only:
-- `EVERSEND_CLIENT_ID`
-- `EVERSEND_CLIENT_SECRET`
-- `GET https://api.eversend.co/v1/auth/token`
-- `POST https://api.eversend.co/v1/collections/momo`
+### Webhooks
+- Configure the URL in Settings > Developers.
+- Verify X-Eversend-Signature as HMAC-SHA512 of the exact raw request body using the webhook signing secret.
+- Compare signatures in constant time.
+- Reject invalid signatures.
+- Process valid events idempotently and reconcile transactionRef / transactionId.
+- Return a 2xx acknowledgement for valid events.
 
-They are not evidence that the new Platform API is enabled or correctly configured.
+## Do not mix API products
 
-## New Platform API implementation gate
+The separate Eversend Platform API at https://eversend.co/platform/apis is a different API surface. Do not mix its key format, unified collection/payout endpoints, rail payloads or webhook rules with Peter's Developers v1 integration.
 
-Before coding account-specific requests, verify from Peter's new API section:
-1. Credential type and environment (test vs live). Never share the key value in chat or source control.
-2. Exact Platform API base URL and authorization scheme.
-3. Exact Uganda collection request body and supported collection methods (MTN/Airtel).
-4. Idempotency header name and duplicate-request behavior.
-5. Webhook setup endpoint, event names, signature header/algorithm and raw-body verification procedure.
-6. Collection settlement timing, fees, refunds/reversals and marketplace/escrow permission.
+## Credentials and security
 
-The public documentation provides the endpoint family and lifecycle, but the exact collection request fields and signature verification details must come from the account's current Platform API reference or Eversend support. Do not infer them from the legacy Merchant API.
+The Client Secret and webhook signing secret previously pasted in chat have been rotated, as confirmed by the account operator. Do not use the exposed values. Store the replacements only in Supabase Edge Function secrets:
+- EVERSEND_CLIENT_ID
+- EVERSEND_CLIENT_SECRET
+- EVERSEND_WEBHOOK_SECRET
 
-## Financial safety requirements
+Never put credentials in Vite variables, frontend code, Android resources, GitHub, logs or chat.
 
-- Keep all provider keys in Supabase Edge Function secrets, never in Vite `VITE_*` variables or the Android app.
-- Create a unique payment intent and idempotency key before the provider request.
-- If a request times out after submission, reconcile by the same idempotency key/provider reference before retrying. Never mark an ambiguous timeout as safely failed and create a second charge.
-- Treat API acceptance as pending. Only a verified final collection event or authenticated status lookup may confirm funds.
-- BlindPay must record the authoritative escrow ledger entry. Gighub must not independently credit a spendable balance.
-- Do not deploy or initiate a live payment until schema/RLS reconciliation, webhook verification, sandbox tests and Peter's explicit production-test approval are complete.
+## Status and safe next steps
 
-## Current status
+- Dashboard product and API base URL confirmed.
+- Prior successful UGX collection and payout activity observed.
+- Credential rotation reported complete.
+- Sandbox/test credentials have not been identified. Do not assume sandbox exists.
+- The old webhook URL belongs to a discontinued project. Replace it only after the new HTTPS receiver is deployed and verified.
+- No API request has been made using rotated credentials.
+- No collection or payout has been initiated.
+- No webhook setting, IP whitelist or database schema has been changed.
 
-The legacy function is committed only to the `mobile/eversend-foundation` development branch. It has not been deployed or called against Peter's account. No new Platform API function has been implemented or deployed yet.
+Next:
+1. Add rotated credentials to Supabase Edge Function secrets.
+2. Confirm sandbox/test availability and collection OTP requirements with Eversend.
+3. Build a read-only authentication and wallet/transaction check first.
+4. Implement an HTTPS webhook receiver with HMAC-SHA512 verification and durable idempotent event storage.
+5. Review RLS and BlindPay's server-side escrow contract before mutating payment or balance state.
+6. Test in an Eversend-approved non-production environment. If no sandbox exists, request an approved test procedure; do not use customer funds for developer testing.
+7. Replace the obsolete webhook URL only after the new endpoint is live and verified.
+8. Enable collections/payouts only after confirming fees, limits, supported Uganda routes, settlement, reversals and marketplace/escrow permission.
