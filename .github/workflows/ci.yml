@@ -34,5 +34,16 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Run unit tests
+        run: npm test
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test Eversend webhook signature verification
+        run: deno test supabase/functions/eversend-webhook/index_test.ts
+
       - name: Build production web bundle
         run: npm run build

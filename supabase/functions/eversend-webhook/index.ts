@@ -13,6 +13,12 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 function fromHex(value: string): Uint8Array | null {
   if (!/^[0-9a-f]{128}$/i.test(value)) return null;
   const bytes = new Uint8Array(value.length / 2);
@@ -44,12 +50,12 @@ export async function verifyEversendSignature(
     false,
     ["sign"],
   );
-  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, rawBody));
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, toArrayBuffer(rawBody)));
   return constantTimeEqual(digest, received);
 }
 
 async function fingerprint(rawBody: Uint8Array): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", rawBody));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", toArrayBuffer(rawBody)));
   return toHex(digest);
 }
 

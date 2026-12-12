@@ -1,5 +1,11 @@
 import { verifyEversendSignature } from "./index.ts";
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 async function sign(body: Uint8Array, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -8,7 +14,7 @@ async function sign(body: Uint8Array, secret: string): Promise<string> {
     false,
     ["sign"],
   );
-  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, body));
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, toArrayBuffer(body)));
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 

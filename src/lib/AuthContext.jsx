@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from "react";
+import React, { createContext, useState, useContext, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
 const AuthContext = createContext();
@@ -7,49 +7,57 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const [authError, setAuthError] = useState(null);
+
+  const checkUser = useCallback(async () => {
+    setIsLoadingAuth(true);
+    setAuthError(null);
+
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error) throw error;
+
+      const currentUser = data?.user ?? null;
+      setUser(currentUser);
+      setIsAuthenticated(Boolean(currentUser));
+      return currentUser;
+    } catch (error) {
+      setUser(null);
+      setIsAuthenticated(false);
+      setAuthError({
+        type: "auth_unavailable",
+        message: "We could not verify your session. Check your connection and try again.",
+      });
+      return null;
+    } finally {
+      setIsLoadingAuth(false);
+    }
+  }, []);
 
   useEffect(() => {
     checkUser();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        if (session?.user) {
-          setUser(session.user);
-          setIsAuthenticated(true);
-        } else {
-          setUser(null);
-          setIsAuthenticated(false);
-        }
+        const currentUser = session?.user ?? null;
+        setUser(currentUser);
+        setIsAuthenticated(Boolean(currentUser));
+        setAuthError(null);
+        setIsLoadingAuth(false);
       }
     );
 
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, []);
-
-  const checkUser = async () => {
-    setIsLoadingAuth(true);
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user) {
-      setUser(user);
-      setIsAuthenticated(true);
-    } else {
-      setUser(null);
-      setIsAuthenticated(false);
-    }
-
-    setIsLoadingAuth(false);
-  };
+  }, [checkUser]);
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
     setUser(null);
     setIsAuthenticated(false);
+    setAuthError(null);
   };
 
   const navigateToLogin = () => {
@@ -62,6 +70,7 @@ export const AuthProvider = ({ children }) => {
         user,
         isAuthenticated,
         isLoadingAuth,
+        authError,
         logout,
         navigateToLogin,
         checkUser,

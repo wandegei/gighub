@@ -173,82 +173,23 @@ export default function JobDetail() {
     toast.error("Secure escrow funding is not available yet. No money has been moved.");
   };
 
+  // Job lifecycle transitions must be authorised by a server-side workflow.
   const handleStartJob = async () => {
-    setProcessing(true);
-    await supabase.from('jobs').update({ status: 'in_progress' }).eq('id', job.id);
-    toast.success('Job started!');
-    setConfirmDialog({ open: false, action: null });
-    setProcessing(false);
-    loadData();
+    toast.error("Secure job-start approval is not available yet. No job status was changed.");
   };
 
-  const handleFileUpload = async (e) => {
-    const files = Array.from(e.target.files);
-    if (!files.length) return;
-
-    setUploadingFile(true);
-    const uploadedUrls = [];
-
-    for (const file of files) {
-      const { data, error } = await supabase.storage
-        .from('job-files')
-        .upload(`work/${Date.now()}_${file.name}`, file);
-      if (error) {
-        toast.error(`Failed to upload ${file.name}`);
-      } else {
-        uploadedUrls.push(supabase.storage.from('job-files').getPublicUrl(data.path).publicUrl);
-      }
-    }
-
-    setWorkFiles([...workFiles, ...uploadedUrls]);
-    setUploadingFile(false);
+  // Do not publish work files through an unverified public bucket. A private
+  // bucket and authenticated signed-URL workflow must be configured first.
+  const handleFileUpload = async () => {
+    toast.error("Secure private work uploads are not available yet. No files were uploaded.");
   };
 
   const handleSubmitWork = async () => {
-    if (!workFiles.length) {
-      toast.error('Please upload at least one file');
-      return;
-    }
-
-    setProcessing(true);
-    await supabase.from('jobs').update({ status: 'work_submitted', work_files: workFiles }).eq('id', job.id);
-
-    await supabase.from('notifications').insert({
-      user_email: job.client_email,
-      title: 'Work Submitted!',
-      message: `Work has been submitted for: ${job.title}`,
-      type: 'job',
-      link: `JobDetail?id=${job.id}`
-    });
-
-    toast.success('Work submitted for review!');
-    setWorkSubmitDialogOpen(false);
-    setProcessing(false);
-    loadData();
+    toast.error("Secure work submission is not available yet. No job status was changed.");
   };
 
   const handleRequestRevision = async () => {
-    if (!revisionNotes.trim()) {
-      toast.error('Please provide revision feedback');
-      return;
-    }
-
-    setProcessing(true);
-    await supabase.from('jobs').update({ status: 'revision_requested', revision_notes: revisionNotes }).eq('id', job.id);
-
-    await supabase.from('notifications').insert({
-      user_email: job.provider_email,
-      title: 'Revision Requested',
-      message: `The client has requested revisions for: ${job.title}`,
-      type: 'job',
-      link: `JobDetail?id=${job.id}`
-    });
-
-    toast.success('Revision requested!');
-    setRevisionDialogOpen(false);
-    setRevisionNotes('');
-    setProcessing(false);
-    loadData();
+    toast.error("Secure revision requests are not available yet. No job status was changed.");
   };
 
   // Completion and release must be one authorised server-side BlindPay

@@ -119,75 +119,20 @@ export default function DashboardOrders() {
 
   /* ---------- APPROVE ---------- */
 
-  const handleApprove = async (order) => {
-
-    setProcessing(order.id);
-
-    await supabase
-      .from("orders")
-      .update({ status: "approved" })
-      .eq("id", order.id);
-
-    toast.success("Order approved");
-
-    setProcessing(null);
-    loadData();
+  const handleApprove = async () => {
+    toast.error("Secure order approval is not available yet. No order status was changed.");
   };
 
   /* ---------- REJECT ---------- */
 
-  const handleReject = async (order) => {
-
-    setProcessing(order.id);
-
-    await supabase
-      .from("orders")
-      .update({ status: "rejected" })
-      .eq("id", order.id);
-
-    toast.success("Order rejected");
-
-    setProcessing(null);
-    loadData();
+  const handleReject = async () => {
+    toast.error("Secure order rejection is not available yet. No order status was changed.");
   };
 
   /* ---------- CREATE ORDER ---------- */
 
   const handleCreateOrder = async () => {
-
-    if (!newOrder.job_id || !newOrder.supplier_id || !newOrder.amount || !newOrder.description) {
-      toast.error("Please fill all fields");
-      return;
-    }
-
-    setProcessing("create");
-
-    await supabase.from("orders").insert({
-
-      job_id: newOrder.job_id,
-      requester_id: profile.id,
-      supplier_id: newOrder.supplier_id,
-      amount: parseFloat(newOrder.amount),
-      description: newOrder.description,
-      status: "pending_approval",
-      created_date: new Date().toISOString()
-
-    });
-
-    toast.success("Order created");
-
-    setCreateDialogOpen(false);
-
-    setNewOrder({
-      job_id: "",
-      supplier_id: "",
-      amount: "",
-      description: "",
-    });
-
-    setProcessing(null);
-
-    loadData();
+    toast.error("Secure order creation is not available yet. No order was created.");
   };
 
   /* ---------- ORDER CARD ---------- */
